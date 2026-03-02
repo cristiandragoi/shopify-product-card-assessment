@@ -1,0 +1,294 @@
+{% if section.settings.selected_product != blank %}
+  {% assign product = all_products[section.settings.selected_product] %}
+{% endif %}
+
+{%- liquid
+  assign on_sale = false
+  if product.compare_at_price != nil
+    if product.compare_at_price > product.price
+      assign on_sale = true
+    endif
+  endif
+
+  assign colors = 'Orange,Green,Blue,Yellow,Pink,Navy' | split: ','
+  assign fronts = 'tshirt-orange-front.jpeg,tshirt-green-front.jpeg,tshirt-blue-front.jpeg,tshirt-yellow-front.jpeg,tshirt-pink-front.jpeg,tshirt-navy-front.jpeg' | split: ','
+  assign sides = 'tshirt-orange-side.jpeg,tshirt-green-side.jpeg,tshirt-blue-side.jpeg,tshirt-yellow-side.jpeg,tshirt-pink-side.jpeg,tshirt-navy-side.jpeg' | split: ','
+  assign swatch_colors = '#E8590C,#7CB342,#1976D2,#F0D060,#F8BBD0,#1A237E' | split: ','
+  assign default_index = 1
+-%}
+
+<div class="product-card-demo">
+  <div class="product-card" data-product-card>
+    <a href="{{ product.url | default: '#' }}" class="product-card__media">
+      {%- if on_sale -%}
+        <span class="product-card__badge">
+          {{ 'products.on_sale' | t }}
+        </span>
+      {%- endif -%}
+
+      <img
+        src="{{ fronts[default_index] | asset_url }}"
+        alt="{{ product.title | default: 'Plain T-shirt' | escape }}"
+        loading="lazy"
+        class="product-card__img product-card__img--primary"
+        data-primary-image
+      >
+
+      <img
+        src="{{ sides[default_index] | asset_url }}"
+        alt="{{ product.title | default: 'Plain T-shirt' | escape }}"
+        loading="lazy"
+        class="product-card__img product-card__img--secondary"
+        data-secondary-image
+      >
+    </a>
+
+    <div class="product-card__info">
+      <div class="product-card__swatches" data-swatches>
+        {%- for color in colors -%}
+          <button
+            type="button"
+            class="product-card__swatch{% if forloop.index0 == default_index %} product-card__swatch--active{% endif %}"
+            style="background-color: {{ swatch_colors[forloop.index0] }};"
+            data-swatch
+            data-primary-src="{{ fronts[forloop.index0] | asset_url }}"
+            data-secondary-src="{{ sides[forloop.index0] | asset_url }}"
+            aria-label="{{ color }}"
+            title="{{ color }}"
+          ></button>
+        {%- endfor -%}
+      </div>
+
+      {%- if product.vendor != blank -%}
+        <p class="product-card__vendor">{{ product.vendor }}</p>
+      {%- else -%}
+        <p class="product-card__vendor">{{ 'sections.product_card_demo.default_vendor' | t }}</p>
+      {%- endif -%}
+
+      <h3 class="product-card__title">
+        <a href="{{ product.url | default: '#' }}">{{ product.title | default: 'Plain T-shirt' }}</a>
+      </h3>
+
+      <div class="product-card__prices">
+        {%- if on_sale -%}
+          <s class="product-card__price--compare">{{ product.compare_at_price | money }}</s>
+          <span class="product-card__price--sale">{{ product.price | money }}</span>
+        {%- elsif product -%}
+          <span class="product-card__price">{{ product.price | money }}</span>
+        {%- else -%}
+          <s class="product-card__price--compare">$29.50</s>
+          <span class="product-card__price--sale">$20.00</span>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% javascript %}
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-product-card]').forEach(function (card) {
+      var swatches = card.querySelectorAll('[data-swatch]');
+      var primaryImg = card.querySelector('[data-primary-image]');
+      var secondaryImg = card.querySelector('[data-secondary-image]');
+
+      swatches.forEach(function (swatch) {
+        swatch.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          swatches.forEach(function (s) {
+            s.classList.remove('product-card__swatch--active');
+          });
+          swatch.classList.add('product-card__swatch--active');
+
+          var newPrimary = swatch.dataset.primarySrc;
+          var newSecondary = swatch.dataset.secondarySrc;
+
+          if (primaryImg && newPrimary) {
+            primaryImg.src = newPrimary;
+          }
+
+          if (secondaryImg && newSecondary) {
+            secondaryImg.src = newSecondary;
+          }
+        });
+      });
+    });
+  });
+{% endjavascript %}
+
+{% stylesheet %}
+  .product-card-demo {
+    display: flex;
+    justify-content: center;
+    padding: 3rem 0;
+  }
+
+  .product-card {
+    display: flex;
+    flex-direction: column;
+    width: 369px;
+    gap: 15px;
+    padding: 22px 27px;
+  }
+
+  .product-card__media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid #E8E8E8;
+    background-color: #FFFFFF;
+    text-decoration: none;
+    height: 340px;
+  }
+
+  .product-card__badge {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6.4px 12.8px;
+    border-radius: 25.61px;
+    border: 1px solid #FF0000;
+    background-color: #FFFFFF;
+    color: #FF0000;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .product-card__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity 0.3s ease;
+  }
+
+  .product-card__img--secondary {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+  }
+
+  .product-card__media:hover .product-card__img--primary {
+    opacity: 0;
+  }
+
+  .product-card__media:hover .product-card__img--secondary {
+    opacity: 1;
+  }
+
+  .product-card__info {
+    display: flex;
+    flex-direction: column;
+    width: 246px;
+    gap: 15px;
+  }
+
+  .product-card__swatches {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .product-card__swatch {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 9999px;
+    border: 1.5px solid #e5e5e5;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .product-card__swatch:hover {
+    transform: scale(1.15);
+  }
+
+  .product-card__swatch--active {
+    border-color: #171717;
+    box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #171717;
+  }
+
+  .product-card__vendor {
+    margin: 0;
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    font-style: normal;
+    line-height: 16px;
+    letter-spacing: 0;
+    text-align: left;
+    color: #737373;
+  }
+
+  .product-card__title {
+    margin: 0;
+    font-family: 'Roboto', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    font-style: normal;
+    line-height: 18px;
+    letter-spacing: 0;
+    color: #0A4874;
+  }
+
+  .product-card__title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .product-card__title a:hover {
+    text-decoration: underline;
+  }
+
+  .product-card__prices {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .product-card__price--compare {
+    color: #a3a3a3;
+    text-decoration: line-through;
+  }
+
+  .product-card__price--sale {
+    font-weight: 600;
+    color: #e44d2e;
+  }
+
+  .product-card__price {
+    color: #171717;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.product_card_demo",
+  "settings": [
+    {
+      "type": "product",
+      "id": "selected_product",
+      "label": "t:labels.select_product"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.product_card_demo"
+    }
+  ]
+}
+{% endschema %}
